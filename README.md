@@ -39,7 +39,7 @@ dotnetDemo/
 
 v2 已据 [milanm 的 2026 路线图](https://github.com/milanm/DotNet-Developer-Roadmap) 逐条查漏补缺，并修正两处过时信息（Swagger 已非默认、Semantic Kernel 进入维护模式）。
 
-当前进度：**阶段 1 已毕业**（四课 36 检查点全绿）；**第一次无提示复习已通过**（前三课 26 检查点全绿）。**阶段 2 进行中**：TodoApi 第 1 版（控制台待办·内存版）7/7 通过、0 警告；下一版接 SQLite 持久化。里程碑排期见 [PLAN.md](PLAN.md)。
+当前进度：**阶段 1 已毕业**（四课 36 检查点全绿）；**第一次无提示复习已通过**（前三课 26 检查点全绿）。**阶段 2 进行中**：TodoApi 内存版 7/7 已通过；SQLite 持久化版已就绪待作答（7 检查点，验证过持久化跨进程）。里程碑排期见 [PLAN.md](PLAN.md)。
 
 > 注意：TodoApi 是贯穿项目，学法与前四课略有不同——`dotnet run --test` 跑批改，`dotnet run` 玩真应用。详见 [TodoApi/README.md](TodoApi/README.md)。
 

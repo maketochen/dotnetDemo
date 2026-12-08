@@ -1,0 +1,114 @@
+// 参考答案：阶段 2 第 2 课 · SQLite 版 TodoService
+// 存成 .txt 是因为它引用了 TodoApi 项目的类型，放 .cs 会让 Solutions.csproj 编译失败。
+
+using Microsoft.Data.Sqlite;
+using TodoApi.Models;
+
+namespace TodoApi.Services;
+
+public class SqliteTodoService : ITodoService
+{
+    private const string DbPath = "todos.db";
+    private const string ConnectionString = $"Data Source={DbPath};Pooling=False";
+
+    public SqliteTodoService()
+    {
+        using var conn = new SqliteConnection(ConnectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            CREATE TABLE IF NOT EXISTS Todos (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Title TEXT NOT NULL,
+                IsDone INTEGER NOT NULL DEFAULT 0
+            );
+            """;
+        cmd.ExecuteNonQuery();
+    }
+
+    public TodoItem Add(string title)
+    {
+        using var conn = new SqliteConnection(ConnectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "INSERT INTO Todos (Title, IsDone) VALUES (@title, 0);";
+        cmd.Parameters.AddWithValue("@title", title);
+        cmd.ExecuteNonQuery();
+        cmd.CommandText = "SELECT last_insert_rowid();";
+        long newId = (long)cmd.ExecuteScalar()!;
+        return new TodoItem { Id = (int)newId, Title = title, IsDone = false };
+    }
+
+    public List<TodoItem> GetAll()
+    {
+        var result = new List<TodoItem>();
+        using var conn = new SqliteConnection(ConnectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, Title, IsDone FROM Todos;";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            result.Add(ReadItem(reader));
+        return result;
+    }
+
+    public List<TodoItem> GetPending()
+    {
+        var result = new List<TodoItem>();
+        using var conn = new SqliteConnection(ConnectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, Title, IsDone FROM Todos WHERE IsDone = 0;";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            result.Add(ReadItem(reader));
+        return result;
+    }
+
+    public TodoItem? FindById(int id)
+    {
+        using var conn = new SqliteConnection(ConnectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, Title, IsDone FROM Todos WHERE Id = @id;";
+        cmd.Parameters.AddWithValue("@id", id);
+        using var reader = cmd.ExecuteReader();
+        return reader.Read() ? ReadItem(reader) : null;
+    }
+
+    public bool MarkDone(int id)
+    {
+        using var conn = new SqliteConnection(ConnectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Todos SET IsDone = 1 WHERE Id = @id;";
+        cmd.Parameters.AddWithValue("@id", id);
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public bool Remove(int id)
+    {
+        using var conn = new SqliteConnection(ConnectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "DELETE FROM Todos WHERE Id = @id;";
+        cmd.Parameters.AddWithValue("@id", id);
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public int Count()
+    {
+        using var conn = new SqliteConnection(ConnectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM Todos;";
+        return (int)(long)cmd.ExecuteScalar()!;
+    }
+
+    private static TodoItem ReadItem(SqliteDataReader reader) => new()
+    {
+        Id = reader.GetInt32(0),
+        Title = reader.GetString(1),
+        IsDone = reader.GetInt32(2) != 0
+    };
+}

@@ -1,8 +1,9 @@
 ﻿using TodoApi.Services;
 
 // 两种运行方式：
-//   dotnet run --test   → 只跑自动批改（写代码时用这个，秒出结果）
-//   dotnet run          → 启动交互式待办管理器（全绿后玩真的）
+//   dotnet run --test          → 只跑自动批改（写代码时用这个，秒出结果）
+//   dotnet run                 → 内存版待办管理器（关掉程序数据就没了）
+//   dotnet run --sqlite        → SQLite 版待办管理器（关掉程序数据还在 ★）
 
 if (args.Contains("--test"))
 {
@@ -10,10 +11,17 @@ if (args.Contains("--test"))
     return;
 }
 
-// ── 下面是真正的命令行应用界面 ──
-var service = new TodoService();
+// ★ 这一行是唯一的区别：换一个实现，界面代码一个字都不用改。
+// 上一课：ITodoService service = new TodoService();
+// 这一课：ITodoService service = new SqliteTodoService();
+ITodoService service = args.Contains("--sqlite")
+    ? new SqliteTodoService()
+    : new TodoService();
 
-Console.WriteLine("===== TodoCli 待办管理器（内存版）=====");
+string mode = args.Contains("--sqlite") ? "SQLite 持久化版" : "内存版";
+Console.WriteLine($"===== TodoCli 待办管理器（{mode}）=====");
+if (args.Contains("--sqlite"))
+    Console.WriteLine("数据存在 todos.db，关掉程序再打开还在。");
 Console.WriteLine("输入 help 查看可用命令，quit 退出。\n");
 
 while (true)
