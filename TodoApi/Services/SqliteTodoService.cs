@@ -23,27 +23,39 @@ public class SqliteTodoService : ITodoService
     // 练习 1：新增。把新 TodoItem 加进 db.Todos，SaveChanges，返回它（Id 会自动生成）。
     public TodoItem Add(string title)
     {
-        throw new NotImplementedException();
+        var item = new TodoItem
+        {
+            Title = title,
+            IsDone = false
+        };
+        using var db = new TodoDbContext();
+        db.Todos.Add(item);
+        db.SaveChanges();
+        return item;
+
     }
 
     // 练习 2：查全部。db.Todos 就是表的入口，ToList() 触发查询。
     // 提示：内存版怎么写的？return _items.ToList() 换成 db.Todos 即可。
     public List<TodoItem> GetAll()
     {
-        throw new NotImplementedException();
+        using var db = new TodoDbContext();
+        return db.Todos.ToList();
     }
 
     // 练习 3：只查未完成。用 LINQ 的 Where：db.Todos.Where(t => !t.IsDone).ToList()
     public List<TodoItem> GetPending()
     {
-        throw new NotImplementedException();
+        using var db = new TodoDbContext();
+        return db.Todos.Where(t => !t.IsDone).ToList();
     }
 
     // 练习 4：按 Id 查。FirstOrDefault 找到返回对象，找不到返回 null。
     // 提示：★ EF Core 的神奇之处——这句 LINQ 会被翻译成 SQL 的 WHERE Id = @id。
     public TodoItem? FindById(int id)
     {
-        throw new NotImplementedException();
+        using var db = new TodoDbContext();
+        return db.Todos.FirstOrDefault(t => t.Id == id);
     }
 
     // 练习 5：标记完成。先 FindById 找到对象，改它的 IsDone，再 SaveChanges。
@@ -51,20 +63,31 @@ public class SqliteTodoService : ITodoService
     //       找不到返回 false。
     public bool MarkDone(int id)
     {
-        throw new NotImplementedException();
+        using var db = new TodoDbContext();
+        var item = db.Todos.FirstOrDefault(t => t.Id == id);
+        if (item == null) return false;
+        item.IsDone = true;
+        db.SaveChanges();
+        return true;
     }
 
     // 练习 6：删除。先 FindById 找到对象，db.Todos.Remove(item)，再 SaveChanges。
     //       找不到返回 false。
     public bool Remove(int id)
     {
-        throw new NotImplementedException();
+        using var db = new TodoDbContext();
+        var item = db.Todos.FirstOrDefault(t => t.Id == id);
+        if (item == null) return false;
+        db.Todos.Remove(item);
+        db.SaveChanges();
+        return true;
     }
 
     // 练习 7：总数。db.Todos.Count()。
     // 提示：这句 LINQ 会被翻译成 SQL 的 SELECT COUNT(*)，不是在内存里数。
     public int Count()
     {
-        throw new NotImplementedException();
+        using var db = new TodoDbContext();
+        return db.Todos.Count();
     }
 }

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- .NET 9+ 内置 OpenAPI 生成（Swagger 不再是默认）；版本对齐 net10.0 -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <!-- Scalar UI：替代 Swagger UI 的现代交互式文档 -->
+    <PackageReference Include="Scalar.AspNetCore" Version="3.4.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ★ 复用阶段 2 写好的业务层：链接源文件，不复制。
+         TodoApi 里改了 TodoService，这里自动跟着变——这就是分层 + 接口的价值。 -->
+    <Compile Include="../TodoApi/Models/TodoItem.cs" Link="Models/TodoItem.cs" />
+    <Compile Include="../TodoApi/Services/ITodoService.cs" Link="Services/ITodoService.cs" />
+    <Compile Include="../TodoApi/Services/TodoService.cs" Link="Services/TodoService.cs" />
+  </ItemGroup>
+
+</Project>

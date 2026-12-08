@@ -10,7 +10,8 @@ dotnetDemo/
 ├── Lesson02_CollectionsAndLinq/ 第二课：集合 / LINQ
 ├── Lesson03_ExceptionsAndNullables/ 第三课：异常 / 可空类型
 ├── Lesson04_AsyncAndDelegates/  第四课：异步 / 泛型 / 委托（学完这课基础阶段毕业）
-├── TodoApi/                     ★ 贯穿项目（阶段 2 起）：控制台待办 → Web API → ...
+├── TodoApi/                     ★ 贯穿项目（阶段 2）：控制台待办（内存版 + EF Core 持久化）
+├── TodoApiWeb/                  ★ 贯穿项目（阶段 3）：把 TodoApi 升级成 Web API（Minimal API + DI + Scalar）
 ├── 技术学习知识库/              7 层技能体系 + 31 本 .NET 书 + 11 本英文原版书
 ├── Solutions/                   参考答案库 + Review/ 复习备份（做完练习再对照）
 ├── FreeDemo/                    早期实验草稿（Polly/SQLite 代码多在注释里，供参考）
@@ -39,9 +40,9 @@ dotnetDemo/
 
 v2 已据 [milanm 的 2026 路线图](https://github.com/milanm/DotNet-Developer-Roadmap) 逐条查漏补缺，并修正两处过时信息（Swagger 已非默认、Semantic Kernel 进入维护模式）。
 
-当前进度：**阶段 1 已毕业**（四课 36 检查点全绿）；**第一次无提示复习已通过**（前三课 26 检查点全绿）。**阶段 2 进行中**：TodoApi 内存版 7/7 已通过；**EF Core 持久化版已就绪待作答**（7 检查点：DbContext/LINQ/SaveChanges）。里程碑排期见 [PLAN.md](PLAN.md)。
+当前进度：**阶段 1 已毕业**（四课 36 检查点全绿）；**第一次无提示复习已通过**（前三课 26 检查点全绿）。**阶段 2 已毕业**：TodoApi 内存版 + EF Core 持久化版均 7/7 全绿。**阶段 3 已启动**：TodoApiWeb 第 1 课 Minimal API 环境就绪，待作答。里程碑排期见 [PLAN.md](PLAN.md)。
 
-> 注意：TodoApi 是贯穿项目，学法与前四课略有不同——`dotnet run --test` 跑批改，`dotnet run` 玩真应用。详见 [TodoApi/README.md](TodoApi/README.md)。
+> 注意：TodoApi / TodoApiWeb 是贯穿项目，学法与前四课略有不同——`dotnet run --test` 跑批改，`dotnet run` 玩真应用。详见 [TodoApi/README.md](TodoApi/README.md) 和 [TodoApiWeb/README.md](TodoApiWeb/README.md)。
 
 ## 跨设备同步
 

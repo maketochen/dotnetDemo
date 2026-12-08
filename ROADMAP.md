@@ -73,9 +73,9 @@
 - [ ] **IHttpClientFactory / Microsoft Resilience** —— .NET 内置弹性管道，Polly 的现代替代/搭配（v2 补）
 
 ### 阶段 3 · ASP.NET Core Web API
-- [ ] Web 基础：HTTP/HTTPS、DNS、请求响应模型、RESTful 设计（状态码、HATEOAS、过滤/排序/分页）（v2 细化）
-- [ ] Minimal API（.NET 10 首选轻量方案）、路由、模型绑定、Filters
-- [ ] **依赖注入 DI**（框架核心，含生命周期）
+- [x] Web 基础：HTTP 方法与状态码、RESTful 增删改查映射（第 1 课；HTTPS/DNS/HATEOAS/分页待后续深化）
+- [x] Minimal API（.NET 10 首选轻量方案）、路由、模型绑定、Filters —— 第 1 课 MapGet/MapPost/MapPut/MapDelete + 路由/查询参数绑定通过（7/7）
+- [x] **依赖注入 DI**（框架核心，含生命周期）—— 第 1 课 AddSingleton 绑定接口到实现；生命周期取舍待后续专练
 - [ ] 中间件、配置系统、**Options 模式**、User Secrets、日志系统
 - [ ] **JWT 认证授权 / RBAC / Claims**；Identity、OIDC、Passkeys（.NET 10）（v2 细化）
 - [ ] **OpenAPI**（.NET 9+ 内置生成，Swagger 已非默认）+ Scalar UI（v2 修正过时信息）
@@ -176,6 +176,6 @@ milanm 全景路线包含但**本大纲主动排除**，等确定方向再决定
 
 ## 当前进度
 
-阶段 1 已毕业：四课共 36 检查点全绿。第一次无提示复习已通过（前三课 26 检查点全绿，2026-12-08）。阶段 2 进行中：TodoApi 内存版已通过（7/7、0 警告）；**EF Core 持久化版已就绪待作答**（7 检查点：DbContext/DbSet/LINQ 查询/SaveChanges 变更跟踪）。原 ADO.NET 手写方案因大C 指出「现代项目不用 ADO.NET」已改为 EF Core。
+阶段 1 已毕业：四课共 36 检查点全绿。第一次无提示复习已通过（前三课 26 检查点全绿，2026-12-08）。阶段 2 已毕业：TodoApi 内存版 7/7、EF Core 持久化版 7/7，均 0 警告 0 错误（2026-12-08）。**阶段 3 已启动**：新建 `TodoApiWeb/`（Web SDK 项目），链接复用阶段 2 的 `ITodoService`/`TodoService` 源文件；第 1 课 Minimal API 7 个端点环境就绪（空答案 7 条全报未完成、填对 7/7 全绿、0 警告），等待大C 作答。原 ADO.NET 手写方案因大C 指出「现代项目不用 ADO.NET」已改为 EF Core；Web 层同步采用现代方案（内置 OpenAPI + Scalar UI，不用 Swagger）。
 > 实施调整：FreeDemo 实为实验草稿（Polly 空壳、SQLite 代码全在注释），不适合逐行拆。阶段 2 改为以贯穿项目 TodoApi 从零写干净代码为主线，FreeDemo 作参考。
 大纲是地图不是枷锁——按实际项目遇到什么就调整顺序。具体排期与验收标准见 [PLAN.md](PLAN.md)。

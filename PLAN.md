@@ -112,10 +112,13 @@
 
 ---
 
-## 当前进度（2026-11-26）
+## 当前进度（2026-12-08）
 
 - **阶段 1（C# 语言基础）已毕业**：四课共 36 检查点全绿，第四课 async/await + 泛型委托 10/10 通过。
 - **第一次复习已通过**（2026-12-08）：前三课凭记忆重写，26 检查点全绿，0 警告 0 错误。第一课曾踩「循环变量污染上界」坑（SumTo 里改 n），已修正为独立 sum。答案备份在 `Solutions/Review/`（.txt 格式）。
 - **阶段 2 进行中**（2026-12-08）：核查发现 FreeDemo 的 Polly 是空壳、SQLite 代码全在注释里，不是可拆的教材。调整策略：以贯穿项目 TodoApi 为主线从零写干净代码，FreeDemo 留作原始实验记录。TodoApi 第 1 版（控制台待办·内存版）**已通过：7/7 全绿、0 警告**（大C 作答，Remove 里 CS8604 空值警告已用 `is not null &&` 自行修正）。补建了 `TodoApi.sln`（传统格式）。
 - 贯穿项目：`TodoApi/` 阶段 2 第 1 版 = 内存版 CRUD 已完成；**EF Core 持久化版（第二版）已就绪待作答**——新增 `TodoDbContext.cs`（已写好）+ `SqliteTodoService.cs`（7 TODO，用 DbSet/LINQ/SaveChanges），`Program.cs` 加 `--sqlite` 参数切换实现，`Microsoft.EntityFrameworkCore.Sqlite 10.0.15` 已引入。已验证数据跨进程持久化。
 - **教学设计调整**（大C 指出）：原方案用手写 ADO.NET，但现代 .NET 项目都用 ORM，已改为 EF Core。ADO.NET 降为了解层（ROADMAP 阶段 4 的 Dapper/ADO.NET 替代方案），不作为练习。选包版本时注意 EF Core 11 需要 .NET 11，本项目 net10.0 要用 10.x；10.0.0 依赖的 SQLitePCLRaw 有漏洞（NU1903），升到 10.0.15 消除。`Pooling=False` 仍需保留防删库 IOException。
+- **阶段 2 已毕业**：EF Core 持久化版 7/7 全绿、0 警告（2026-12-08）。排查两次报错：① VS 改代码没保存（磁盘时间戳没变）；② 运行中的控制台窗口锁住 exe 导致 MSB3027 编译失败——关掉进程即可。教学提醒已记入当日 memory。
+- **阶段 3 已启动**（2026-12-08）：新建 `TodoApiWeb/`（Web SDK），通过 csproj `<Compile Include="../TodoApi/...">` **链接复用**阶段 2 的业务层源文件（不复制，改一处两边同步）。第 1 课：7 个 Minimal API 端点（`TodoEndpoints.cs` 待作答），只读 `AppSetup.cs` 展示 DI 注册（`AddSingleton<ITodoService, TodoService>`）+ 内置 OpenAPI + Scalar UI。`SelfTest.cs` 用真实 HttpClient 在随机端口测试，501 = 未完成。双向验证通过：空答案 7 条全未完成、填对 7/7 全绿 0 警告。参考答案 `Solutions/Lesson7_TodoEndpoints.cs.txt`。
+- **Web 技术选型对标 2026**：OpenAPI 用 .NET 9+ 内置方案 + Scalar UI（Swagger 已非默认）；包版本同样注意 net10.0 只能用 10.x（`Microsoft.AspNetCore.OpenApi 10.0.15`），Scalar.AspNetCore 3.4.3 有 net10.0 目标。

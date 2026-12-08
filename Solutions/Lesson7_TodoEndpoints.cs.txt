@@ -1,0 +1,44 @@
+// 阶段 3 第 1 课参考答案：Minimal API 端点
+// 用法：对照学习，不要直接抄进 TodoEndpoints.cs。
+
+using TodoApi.Models;
+using TodoApi.Services;
+
+namespace TodoApiWeb;
+
+public static class TodoEndpoints
+{
+    public static void MapTodoEndpoints(this WebApplication app)
+    {
+        // 1. GET /todos —— 200 + 全部数组
+        app.MapGet("/todos", (ITodoService service) => Results.Ok(service.GetAll()));
+
+        // 2. POST /todos?title=xxx —— 201 + 新对象 + Location 头
+        app.MapPost("/todos", (string title, ITodoService service) =>
+        {
+            var item = service.Add(title);
+            return Results.Created($"/todos/{item.Id}", item);
+        });
+
+        // 3. GET /todos/{id} —— 200 或 404
+        app.MapGet("/todos/{id}", (int id, ITodoService service) =>
+        {
+            var item = service.FindById(id);
+            return item is null ? Results.NotFound() : Results.Ok(item);
+        });
+
+        // 4. GET /todos/pending —— 200 + 未完成数组
+        app.MapGet("/todos/pending", (ITodoService service) => Results.Ok(service.GetPending()));
+
+        // 5. PUT /todos/{id}/done —— 204 成功 / 404 找不到
+        app.MapPut("/todos/{id}/done", (int id, ITodoService service) =>
+            service.MarkDone(id) ? Results.NoContent() : Results.NotFound());
+
+        // 6. DELETE /todos/{id} —— 204 成功 / 404 找不到
+        app.MapDelete("/todos/{id}", (int id, ITodoService service) =>
+            service.Remove(id) ? Results.NoContent() : Results.NotFound());
+
+        // 7. GET /todos/count —— 200 + 数字
+        app.MapGet("/todos/count", (ITodoService service) => Results.Ok(service.Count()));
+    }
+}
