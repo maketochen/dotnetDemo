@@ -1,0 +1,41 @@
+// 第五课参考答案：TodoApi 内存版待办服务
+// 卡住时对照，但建议先自己写。
+
+using TodoApi.Models;
+
+namespace TodoApi.Services;
+
+public class TodoService : ITodoService
+{
+    private readonly List<TodoItem> _items = new();
+    private int _nextId = 1;
+
+    public TodoItem Add(string title)
+    {
+        var item = new TodoItem { Id = _nextId++, Title = title };
+        _items.Add(item);
+        return item;
+    }
+
+    public List<TodoItem> GetAll() => _items.ToList();
+
+    public List<TodoItem> GetPending() => _items.Where(t => !t.IsDone).ToList();
+
+    public TodoItem? FindById(int id) => _items.FirstOrDefault(t => t.Id == id);
+
+    public bool MarkDone(int id)
+    {
+        var item = FindById(id);
+        if (item is null) return false;
+        item.IsDone = true;
+        return true;
+    }
+
+    public bool Remove(int id)
+    {
+        var item = FindById(id);
+        return item is not null && _items.Remove(item);
+    }
+
+    public int Count() => _items.Count;
+}
