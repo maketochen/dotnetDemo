@@ -1,10 +1,10 @@
-# 阶段 2 · 第一课：控制台待办管理器（内存版 / SQLite 版）
+# 阶段 2 · 第一课：控制台待办管理器（内存版 / EF Core 版）
 
 这是贯穿项目 `TodoApi` 的**第 1 版**。从这里开始，你不再是做孤立的语法练习题，而是写一个会"长大"的真实项目——后面每一阶段都给它加一层。
 
 **这一版分两步走：**
 - **第一步（已完成）**：内存版 `TodoService`，数据存在 `List<T>` 里，关掉程序就没了。
-- **第二步（当前）**：SQLite 版 `SqliteTodoService`，数据存在 `todos.db` 文件里，关掉程序还在。
+- **第二步（当前）**：EF Core 版 `SqliteTodoService`，数据存在 `todos.db` 文件里，关掉程序还在。
 
 ## 这一课学什么
 
@@ -13,41 +13,42 @@
 | **项目分层** | 界面（Program）、业务（Service）、数据（Model）各管各的 |
 | **接口与实现分离** | `ITodoService` 定契约，两个实现各写各的 |
 | **★ 换实现不换接口** | 界面和接口一个字不改，只换底层——分层的价值亲眼可见 |
-| **NuGet 包** | 第一次 `dotnet add package` 引入第三方库（`Microsoft.Data.Sqlite`） |
-| **原生 SQL** | CREATE / INSERT / SELECT / UPDATE / DELETE / COUNT |
-| **参数化查询** | `@id` 占位符防 SQL 注入，后端安全基本功 |
-| **ADO.NET 五步曲** | 建连接 → 打开 → 建命令 → 设 SQL → 执行 |
-| **持久化** | 数据从内存搬到数据库文件，跨进程存活 |
+| **★ EF Core（ORM）** | 现代 .NET 访问数据库的标准方式，不手写 SQL |
+| **DbContext / DbSet** | `DbContext` 是数据库会话，`DbSet<T>` 对应一张表 |
+| **变更跟踪 + SaveChanges** | 改对象属性，EF Core 自动生成 UPDATE/DELETE |
+| **LINQ 变 SQL** | 你第二课学的 LINQ，在这里直接翻译成数据库查询 |
+| **NuGet 包** | `dotnet add package` 引入第三方库 |
 
-> 语法用的还是前四课的东西，新的是**真实项目的工具链和组织方式**。
+> 为什么用 EF Core 而不是手写 ADO.NET？因为**现代项目都这么写**。ADO.NET 是底层原理（了解即可），EF Core 才是日常工具。这一课用现代写法，把你已掌握的 LINQ 直接迁移过来。
 
 ## 文件结构
 
 ```
 TodoApi/
 ├── TodoApi.sln             ← 解决方案（给 VS 用的容器）
-├── TodoApi.csproj          ← 项目文件（含 Microsoft.Data.Sqlite 包引用）
+├── TodoApi.csproj          ← 项目文件（含 EF Core.Sqlite 包引用）
 ├── Program.cs              ← 界面层：菜单 + 输入（已写好，只读）
 ├── Models/
-│   └── TodoItem.cs         ← 数据层：一条待办的形状（已写好，只读）
+│   ├── TodoItem.cs         ← 数据实体：一条待办的形状（已写好，只读）
+│   └── TodoDbContext.cs    ← ★ EF Core 核心：数据库会话 + 表（已写好，只读）
 ├── Services/
 │   ├── ITodoService.cs     ← 接口：契约（已写好，只读）
 │   ├── TodoService.cs      ← 内存版实现（第一步已完成，作对照）
-│   └── SqliteTodoService.cs ← ★ 你写代码的地方（7 个 TODO，SQLite 版）
+│   └── SqliteTodoService.cs ← ★ 你写代码的地方（7 个 TODO，EF Core 版）
 ├── SelfTest.cs             ← 自动批改（只读）
 └── README.md               ← 本文档
 ```
 
 ## 怎么学
 
-1. 打开 `Services/SqliteTodoService.cs`，在 7 个 TODO 处写 SQL 实现。文件顶部有「ADO.NET 五步曲」模板，照着套。
+1. 打开 `Services/SqliteTodoService.cs`，在 7 个 TODO 处用 EF Core 写实现。文件顶部有写法套路。
 2. 项目根目录运行：
 
    ```
    dotnet run --test
    ```
 
-   底部显示 7 条批改结果（测的是 SQLite 版）。测试会自动建一个临时数据库，测完清掉，不污染你的数据。
+   底部显示 7 条批改结果（测的是 EF Core 版）。测试会用临时数据库，测完清掉。
 
 3. 全绿后，玩真的持久化管理器：
 
@@ -59,60 +60,54 @@ TodoApi/
 
    （对比：`dotnet run` 是内存版，退出数据就没了。两种实现同用一个界面。）
 
-4. 卡住了看 `../Solutions/Lesson5_SqliteTodoService.cs.txt` 的参考答案（建议先自己想 20 分钟）。
+4. 卡住了看 `../Solutions/Lesson6_SqliteTodoService.cs.txt` 的参考答案（建议先自己想 20 分钟）。
 
 ## 关键知识点
 
-### 连接字符串与连接池
-```
-Data Source=todos.db;Pooling=False
-```
-- `Data Source` 指向数据库文件，不存在时 SQLite 自动创建。
-- `Pooling=False` 关掉连接池——否则连接 `Dispose()` 后句柄还留在池里，文件被占用，`SelfTest` 想删库重来会报 `IOException`。这是实战中真实会踩的坑。
-
-### ADO.NET 五步曲（每个方法都这个套路）
+### EF Core 写法套路（每个方法都这样）
 ```csharp
-using var conn = new SqliteConnection(ConnectionString);  // 1. 连接
-conn.Open();                                              // 2. 打开
-using var cmd = conn.CreateCommand();                     // 3. 命令
-cmd.CommandText = "SELECT ... WHERE Id = @id;";           // 4. SQL
-cmd.Parameters.AddWithValue("@id", id);                   //    （参数化）
-using var reader = cmd.ExecuteReader();                   // 5. 执行
+using var db = new TodoDbContext();   // 打开一次数据库会话
+var items = db.Todos.Where(...).ToList();  // 用 LINQ 查询（翻译成 SQL）
+db.Todos.Add(item);                   // 增
+db.SaveChanges();                     // ★ 增/改/删后必须保存，查询不用
 ```
 
-### 三种执行方式
-| 方法 | 用在 | 返回 |
-|---|---|---|
-| `ExecuteNonQuery()` | INSERT / UPDATE / DELETE | 受影响行数（`>0` 表示成功） |
-| `ExecuteReader()` | SELECT 多行 | `SqliteDataReader`，逐行读 |
-| `ExecuteScalar()` | SELECT 单个值（COUNT、last_insert_rowid） | `object`，需转型 |
-
-### 参数化查询（安全重点）
+### 变更跟踪（EF Core 的魔法）
 ```csharp
-// ❌ 千万别这样——SQL 注入
-cmd.CommandText = $"SELECT * FROM Todos WHERE Id = {id}";
-
-// ✅ 正确——占位符 + 参数
-cmd.CommandText = "SELECT * FROM Todos WHERE Id = @id;";
-cmd.Parameters.AddWithValue("@id", id);
+var item = db.Todos.FirstOrDefault(t => t.Id == id);
+item.IsDone = true;        // 你只是改了对象属性
+db.SaveChanges();          // EF Core 记得你改过，自动生成 UPDATE ... WHERE Id = @id
 ```
+不需要手写 SQL，也不需要 `ExecuteNonQuery`——EF Core 替你做了。
+
+### LINQ 直接变 SQL（你第二课的技能复用）
+| 你写的 C# | EF Core 翻译成 |
+|---|---|
+| `db.Todos.ToList()` | `SELECT * FROM Todos` |
+| `db.Todos.Where(t => !t.IsDone)` | `SELECT ... WHERE IsDone = 0` |
+| `db.Todos.FirstOrDefault(t => t.Id == 1)` | `SELECT ... WHERE Id = 1 LIMIT 1` |
+| `db.Todos.Count()` | `SELECT COUNT(*) FROM Todos` |
+
+### 关于连接池和建表
+- `TodoDbContext` 里 `Data Source=todos.db;Pooling=False`：`Pooling=False` 防止连接句柄占用导致 `SelfTest` 删库时报 `IOException`。
+- 构造函数里的 `db.Database.EnsureCreated()`：表不存在就自动建，不用手写 `CREATE TABLE`。
 
 ## 为什么要分层（这一课会亲眼看到）
 
 `Program.cs` 里只有一行区别：
 ```csharp
 ITodoService service = args.Contains("--sqlite")
-    ? new SqliteTodoService()   // 数据库
-    : new TodoService();        // 内存
+    ? new SqliteTodoService()   // EF Core + 数据库
+    : new TodoService();        // 内存 List
 ```
 
-界面代码、接口定义、数据模型——**一个字都没改**，只换了实现。以后换 EF Core、换 PostgreSQL，还是这个套路。这就是分层的价值。
+界面代码、接口定义、数据实体——**一个字都没改**，只换了实现。以后换 PostgreSQL、换 SQL Server，还是这个套路：改 `DbContext` 配置，Service 的业务代码不动。
 
 ## 本次毕业线
 
 - [ ] `dotnet run --test` 显示 7/7 全绿，0 警告
 - [ ] `dotnet run --sqlite` 能增删改查
 - [ ] **退出程序再启动，数据还在**（持久化的核心证据）
-- [ ] 能说清"参数化查询为什么防注入"
+- [ ] 能说清"EF Core 相比手写 ADO.NET 好在哪"
 
 过了这一关，下一课进入 **Web API**——把这个命令行待办管理器变成真正的 HTTP 服务（阶段 3）。

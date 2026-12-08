@@ -117,4 +117,5 @@
 - **阶段 1（C# 语言基础）已毕业**：四课共 36 检查点全绿，第四课 async/await + 泛型委托 10/10 通过。
 - **第一次复习已通过**（2026-12-08）：前三课凭记忆重写，26 检查点全绿，0 警告 0 错误。第一课曾踩「循环变量污染上界」坑（SumTo 里改 n），已修正为独立 sum。答案备份在 `Solutions/Review/`（.txt 格式）。
 - **阶段 2 进行中**（2026-12-08）：核查发现 FreeDemo 的 Polly 是空壳、SQLite 代码全在注释里，不是可拆的教材。调整策略：以贯穿项目 TodoApi 为主线从零写干净代码，FreeDemo 留作原始实验记录。TodoApi 第 1 版（控制台待办·内存版）**已通过：7/7 全绿、0 警告**（大C 作答，Remove 里 CS8604 空值警告已用 `is not null &&` 自行修正）。补建了 `TodoApi.sln`（传统格式）。
-- 贯穿项目：`TodoApi/` 阶段 2 第 1 版 = 内存版 CRUD 已完成；SQLite 持久化版（第二版）**已就绪待作答**——新增 `SqliteTodoService.cs`（7 TODO，原生 SQL + 参数化查询），`Program.cs` 加 `--sqlite` 参数切换实现，`Microsoft.Data.Sqlite 11.0.0` 已引入。已验证数据跨进程持久化。教学坑：`Pooling=False` 防止连接句柄占用导致删库 IOException；`LastInsertRowid` 不是 Command 属性，要用 `SELECT last_insert_rowid()`。
+- 贯穿项目：`TodoApi/` 阶段 2 第 1 版 = 内存版 CRUD 已完成；**EF Core 持久化版（第二版）已就绪待作答**——新增 `TodoDbContext.cs`（已写好）+ `SqliteTodoService.cs`（7 TODO，用 DbSet/LINQ/SaveChanges），`Program.cs` 加 `--sqlite` 参数切换实现，`Microsoft.EntityFrameworkCore.Sqlite 10.0.15` 已引入。已验证数据跨进程持久化。
+- **教学设计调整**（大C 指出）：原方案用手写 ADO.NET，但现代 .NET 项目都用 ORM，已改为 EF Core。ADO.NET 降为了解层（ROADMAP 阶段 4 的 Dapper/ADO.NET 替代方案），不作为练习。选包版本时注意 EF Core 11 需要 .NET 11，本项目 net10.0 要用 10.x；10.0.0 依赖的 SQLitePCLRaw 有漏洞（NU1903），升到 10.0.15 消除。`Pooling=False` 仍需保留防删库 IOException。
