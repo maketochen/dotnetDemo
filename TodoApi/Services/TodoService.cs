@@ -16,43 +16,52 @@ public class TodoService : ITodoService
     // 练习 1：新增待办。用 _nextId 当 Id，加入列表后 _nextId 加 1，返回新增的项。
     public TodoItem Add(string title)
     {
-        throw new NotImplementedException(); // TODO
+
+        var item = new TodoItem
+        {
+            Id = _nextId++,
+            Title = title,
+            IsDone = false
+        };
+        _items.Add(item);
+        return item;
     }
 
     // 练习 2：返回全部待办。
     public List<TodoItem> GetAll()
     {
-        throw new NotImplementedException(); // TODO
+        return _items;
     }
 
     // 练习 3：只返回未完成的（IsDone == false）。
     public List<TodoItem> GetPending()
     {
-        throw new NotImplementedException(); // TODO
+        return _items.Where(item => !item.IsDone).ToList();
     }
 
     // 练习 4：按 Id 找。找到返回那一项，找不到返回 null（提示：FirstOrDefault）。
     public TodoItem? FindById(int id)
     {
-        throw new NotImplementedException(); // TODO
+        return _items.FirstOrDefault(item => item.Id == id);
     }
 
     // 练习 5：把指定 Id 的待办标记为完成。找到并改了返回 true，找不到返回 false。
     public bool MarkDone(int id)
     {
-        throw new NotImplementedException(); // TODO
+        return _items.FirstOrDefault(item => item.Id == id) is TodoItem item ? (item.IsDone = true) : false;
     }
 
     // 练习 6：删除指定 Id 的待办。删掉了返回 true，找不到返回 false。
     // 提示：Remove 方法返回 bool，正好可以当结果。
     public bool Remove(int id)
     {
-        throw new NotImplementedException(); // TODO
+        var item = _items.FirstOrDefault(item => item.Id == id);
+        return item is not null && _items.Remove(item);
     }
 
     // 练习 7：返回待办总数。
     public int Count()
     {
-        throw new NotImplementedException(); // TODO
+        return _items.Count;
     }
 }
