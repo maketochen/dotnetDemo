@@ -11,7 +11,7 @@ dotnetDemo/
 ├── Lesson03_ExceptionsAndNullables/ 第三课：异常 / 可空类型
 ├── Lesson04_AsyncAndDelegates/  第四课：异步 / 泛型 / 委托（学完这课基础阶段毕业）
 ├── TodoApi/                     ★ 贯穿项目（阶段 2）：控制台待办（内存版 + EF Core 持久化）
-├── TodoApiWeb/                  ★ 贯穿项目（阶段 3）：把 TodoApi 升级成 Web API（Minimal API + DI + Scalar）
+├── TodoApiWeb/                  ★ 贯穿项目（阶段 3）：Web API（Minimal API + DI + Scalar），有 .sln
 ├── 技术学习知识库/              7 层技能体系 + 31 本 .NET 书 + 11 本英文原版书
 ├── Solutions/                   参考答案库 + Review/ 复习备份（做完练习再对照）
 ├── FreeDemo/                    早期实验草稿（Polly/SQLite 代码多在注释里，供参考）

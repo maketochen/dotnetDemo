@@ -120,6 +120,8 @@ builder.Services.AddSingleton<ITodoService, TodoService>();
 
 ## 五、动手步骤
 
+0. 用 VS 打开 `TodoApiWeb.sln`（传统 `.sln` 格式），就有完整的"生成/重新生成"菜单；
+   学习期仍推荐命令行 `dotnet run` / `dotnet run --test`，绕开 VS 的差异。
 1. 打开 `TodoEndpoints.cs`，你会看到 7 个端点，每个都是 `return Results.StatusCode(501);`
 2. 按注释提示，把每个 501 换成正确的 `Results.xxx(...)`
 3. 跑自检：
