@@ -40,7 +40,7 @@ dotnetDemo/
 
 v2 已据 [milanm 的 2026 路线图](https://github.com/milanm/DotNet-Developer-Roadmap) 逐条查漏补缺，并修正两处过时信息（Swagger 已非默认、Semantic Kernel 进入维护模式）。
 
-当前进度：**阶段 1 已毕业**（四课 36 检查点全绿）；**第一次无提示复习已通过**（前三课 26 检查点全绿）。**阶段 2 已毕业**：TodoApi 内存版 + EF Core 持久化版均 7/7 全绿。**阶段 3 已启动**：TodoApiWeb 第 1 课 Minimal API 环境就绪，待作答。里程碑排期见 [PLAN.md](PLAN.md)。
+当前进度：**阶段 1 已毕业**（四课 36 检查点全绿）；**第一次无提示复习已通过**（前三课 26 检查点全绿）。**阶段 2 已毕业**：TodoApi 内存版 + EF Core 持久化版均 7/7 全绿。**阶段 3 进行中**：TodoApiWeb 第 1 课 Minimal API 7/7 已通过，接口 + OpenAPI 文档实测正常。里程碑排期见 [PLAN.md](PLAN.md)。
 
 > 注意：TodoApi / TodoApiWeb 是贯穿项目，学法与前四课略有不同——`dotnet run --test` 跑批改，`dotnet run` 玩真应用。详见 [TodoApi/README.md](TodoApi/README.md) 和 [TodoApiWeb/README.md](TodoApiWeb/README.md)。
 

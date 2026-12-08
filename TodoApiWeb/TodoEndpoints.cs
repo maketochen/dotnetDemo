@@ -28,7 +28,7 @@ public static class TodoEndpoints
         // 提示：Results.Ok(service.GetAll()) 会返回 200 + JSON 数组。
         app.MapGet("/todos", (ITodoService service) =>
         {
-            return Results.StatusCode(501); // TODO 1：换成正确实现
+            return Results.Ok(service.GetAll());  
         });
 
         // 练习 2：POST /todos?title=买菜 —— 新增一条。
@@ -36,42 +36,60 @@ public static class TodoEndpoints
         //       用 Results.Created($"/todos/{item.Id}", item) 返回 201 + 对象。
         app.MapPost("/todos", (string title, ITodoService service) =>
         {
-            return Results.StatusCode(501); // TODO 2：换成正确实现
+            var item = service.Add(title);
+            return Results.Created($"/todos/{item.Id}", item);  
         });
 
         // 练习 3：GET /todos/{id} —— 按 Id 查一条。
         // 提示：找到 → Results.Ok(item)；找不到 → Results.NotFound()（404）。
         app.MapGet("/todos/{id}", (int id, ITodoService service) =>
         {
-            return Results.StatusCode(501); // TODO 3：换成正确实现
+            var item = service.FindById(id);
+            if (item == null)
+            {
+                return Results.NotFound();
+            }
+            return Results.Ok(item);  
         });
 
         // 练习 4：GET /todos/pending —— 只列未完成的。
         // 提示：和练习 1 一样，只是换成 service.GetPending()。
         app.MapGet("/todos/pending", (ITodoService service) =>
         {
-            return Results.StatusCode(501); // TODO 4：换成正确实现
+            return Results.Ok(service.GetPending());  
         });
 
         // 练习 5：PUT /todos/{id}/done —— 标记完成。
         // 提示：成功 → Results.NoContent()（204，没有响应体）；失败 → NotFound()。
         app.MapPut("/todos/{id}/done", (int id, ITodoService service) =>
         {
-            return Results.StatusCode(501); // TODO 5：换成正确实现
+            var item = service.FindById(id);
+            if (item == null)
+            {
+                return Results.NotFound();
+            }
+            service.MarkDone(id);
+            return Results.NoContent();  
         });
 
         // 练习 6：DELETE /todos/{id} —— 删除一条。
         // 提示：成功 → Results.NoContent()（204）；失败 → NotFound()。
         app.MapDelete("/todos/{id}", (int id, ITodoService service) =>
         {
-            return Results.StatusCode(501); // TODO 6：换成正确实现
+            var item = service.FindById(id);
+            if (item == null)
+            {
+                return Results.NotFound();
+            }
+            service.Remove(id);
+            return Results.NoContent();  
         });
 
         // 练习 7：GET /todos/count —— 返回总数。
         // 提示：Results.Ok(service.Count()) 返回 200 + 一个数字。
         app.MapGet("/todos/count", (ITodoService service) =>
         {
-            return Results.StatusCode(501); // TODO 7：换成正确实现
+            return Results.Ok(service.Count());  
         });
     }
 }
