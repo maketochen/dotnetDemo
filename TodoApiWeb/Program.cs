@@ -16,4 +16,7 @@ var app = AppSetup.Build();
 //   和内层的 ITodoService 一样：换另一个 Map 方法，主程序不用改。
 app.MapTodoEndpoints();
 
+// ★ 配置与 Options 这一课的 6 个端点（/config/*）。
+app.MapConfigEndpoints();
+
 app.Run();

@@ -77,7 +77,8 @@
 - [x] Minimal API（.NET 10 首选轻量方案）、路由、模型绑定、Filters —— 第 1 课 MapGet/MapPost/MapPut/MapDelete + 路由/查询参数绑定通过（7/7，2026-12-08）；Filters 待后续
 - [x] **依赖注入 DI**（框架核心，含生命周期）—— 第 1 课 AddSingleton 绑定接口到实现；生命周期取舍待后续专练
 - [x] **OpenAPI**（.NET 9+ 内置生成）+ Scalar UI —— 第 1 课实测：`/openapi/v1.json` 生成 5 条路径，`/scalar` 可访问
-- [ ] 中间件、配置系统、**Options 模式**、User Secrets、日志系统
+- [x] 配置系统 + **Options 模式** —— 第 2 课：定义 Options 类 + Configure 绑定 + IOptions<T> 强类型读 + IConfiguration 字符串读 + 环境变量覆盖（8/8），User Secrets / 日志系统待后续
+- [ ] 中间件、User Secrets、日志系统
 - [ ] **JWT 认证授权 / RBAC / Claims**；Identity、OIDC、Passkeys（.NET 10）（v2 细化）
 - [ ] **OpenAPI**（.NET 9+ 内置生成，Swagger 已非默认）+ Scalar UI（v2 修正过时信息）
 - [ ] 健康检查（Health Checks）、限流（Rate Limiting）、FluentValidation（v2 补）
@@ -177,6 +178,6 @@ milanm 全景路线包含但**本大纲主动排除**，等确定方向再决定
 
 ## 当前进度
 
-阶段 1 已毕业：四课共 36 检查点全绿。第一次无提示复习已通过（前三课 26 检查点全绿，2026-12-08）。阶段 2 已毕业：TodoApi 内存版 7/7、EF Core 持久化版 7/7，均 0 警告 0 错误（2026-12-08）。**阶段 3 进行中**：新建 `TodoApiWeb/`（Web SDK 项目 + 传统 `.sln`），链接复用阶段 2 的 `ITodoService`/`TodoService` 源文件；**第 1 课 Minimal API 7 个端点已通过**（7/7、0 警告，2026-12-08），真实服务器实测接口 + OpenAPI + Scalar 全部正常。原 ADO.NET 手写方案因大C 指出「现代项目不用 ADO.NET」已改为 EF Core；Web 层同步采用现代方案（内置 OpenAPI + Scalar UI，不用 Swagger）。
+阶段 1 已毕业：四课共 36 检查点全绿。第一次无提示复习已通过（前三课 26 检查点全绿，2026-12-08）。阶段 2 已毕业：TodoApi 内存版 7/7、EF Core 持久化版 7/7，均 0 警告 0 错误（2026-12-08）。**阶段 3 进行中**：新建 `TodoApiWeb/`（Web SDK 项目 + 传统 `.sln`），链接复用阶段 2 的 `ITodoService`/`TodoService` 源文件；**第 1 课 Minimal API 7 个端点已通过**（7/7、0 警告，2026-12-08），真实服务器实测接口 + OpenAPI + Scalar 全部正常；**第 2 课配置与 Options 环境就绪待作答**（8 检查点：Options 类/Configure 绑定/两种读法/缺键兜底/环境变量覆盖，自检累计 15 项含第 1 课回归）。原 ADO.NET 手写方案因大C 指出「现代项目不用 ADO.NET」已改为 EF Core；Web 层同步采用现代方案（内置 OpenAPI + Scalar UI，不用 Swagger）。
 > 实施调整：FreeDemo 实为实验草稿（Polly 空壳、SQLite 代码全在注释），不适合逐行拆。阶段 2 改为以贯穿项目 TodoApi 从零写干净代码为主线，FreeDemo 作参考。
 大纲是地图不是枷锁——按实际项目遇到什么就调整顺序。具体排期与验收标准见 [PLAN.md](PLAN.md)。

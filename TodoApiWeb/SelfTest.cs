@@ -1,11 +1,14 @@
 // 自动批改：dotnet run --test 时调用。只读，不用改。
 // 用真实的 HttpClient 发 HTTP 请求——和你浏览器/Postman 里做的事一模一样。
+// 累计覆盖本项目的所有课：第 1 课 Todo 端点 + 第 2 课 配置与 Options。
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using TodoApi.Models;
 using TodoApi.Services;
 using TodoApiWeb;
@@ -28,17 +31,20 @@ static class SelfTest
 
     public static async Task Run()
     {
-        Console.WriteLine("===== 练习批改结果（Web API 版）=====");
+        Console.WriteLine("===== 练习批改结果（TodoApiWeb）=====");
 
         // 起一个真实的 Web 服务器，端口 0 = 让系统挑一个空闲端口（永远不会冲突）。
         var app = AppSetup.Build();
-        app.MapTodoEndpoints();
+        app.MapTodoEndpoints();      // 第 1 课：7 个 Todo 端点
+        app.MapConfigEndpoints();    // 第 2 课：配置与 Options
         app.Urls.Add("http://127.0.0.1:0");
         await app.StartAsync();
 
         var address = app.Services.GetRequiredService<IServer>()
             .Features.Get<IServerAddressesFeature>()!.Addresses.First();
         using var client = new HttpClient { BaseAddress = new Uri(address) };
+
+        Console.WriteLine("\n--- 第 1 课 · Todo 端点（上节课，回归检查）---");
 
         await Check("练习1 GET /todos 返回全部", async () =>
         {
@@ -115,15 +121,111 @@ static class SelfTest
             return await r.Content.ReadFromJsonAsync<int>() == 3;
         });
 
+        Console.WriteLine("\n--- 第 2 课 · 配置与 Options（本节课）---");
+
+        // 练习 1、2 用反射检查"模具"和"注册"，不涉及 HTTP。
+        await Check("配置1 定义 TodoOptions 的 SiteTitle/MaxItems 属性", () =>
+        {
+            var t = typeof(TodoOptions);
+            var title = t.GetProperty("SiteTitle");
+            var max = t.GetProperty("MaxItems");
+            if (title is null || max is null) throw new NotDoneException();
+            return title.PropertyType == typeof(string) && max.PropertyType == typeof(int);
+        });
+
+        await Check("配置2 AddTodoConfig 注册并把配置节绑定进 Options", () =>
+        {
+            var titleProp = typeof(TodoOptions).GetProperty("SiteTitle");
+            var maxProp = typeof(TodoOptions).GetProperty("MaxItems");
+            if (titleProp is null || maxProp is null) throw new NotDoneException();
+            var value = app.Services.GetRequiredService<IOptions<TodoOptions>>().Value;
+            var title = titleProp.GetValue(value) as string;
+            var max = maxProp.GetValue(value);
+            if (title is null && (max is null || max is int m0 && m0 == 0))
+                throw new NotDoneException();
+            return title == "小d的待办" && max is int m && m == 8;
+        });
+
+        await Check("配置3 GET /config/title 强类型读 SiteTitle", async () =>
+        {
+            var r = await client.GetAsync("/config/title");
+            Expect(r, HttpStatusCode.OK);
+            return await r.Content.ReadFromJsonAsync<string>() == "小d的待办";
+        });
+
+        await Check("配置4 GET /config/max 强类型读 int MaxItems", async () =>
+        {
+            var r = await client.GetAsync("/config/max");
+            Expect(r, HttpStatusCode.OK);
+            return await r.Content.ReadFromJsonAsync<int>() == 8;
+        });
+
+        await Check("配置5 GET /config/all 返回整个 Options 对象", async () =>
+        {
+            var r = await client.GetAsync("/config/all");
+            Expect(r, HttpStatusCode.OK);
+            using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync());
+            var root = doc.RootElement;
+            return root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("siteTitle", out var t) && t.GetString() == "小d的待办"
+                && root.TryGetProperty("maxItems", out var m) && m.GetInt32() == 8;
+        });
+
+        await Check("配置6 GET /config/raw 字符串键读法", async () =>
+        {
+            var r = await client.GetAsync("/config/raw");
+            Expect(r, HttpStatusCode.OK);
+            return await r.Content.ReadFromJsonAsync<string>() == "小d的待办";
+        });
+
+        await Check("配置7 GET /config/missing 缺键给默认值", async () =>
+        {
+            var r = await client.GetAsync("/config/missing");
+            Expect(r, HttpStatusCode.OK);
+            return await r.Content.ReadFromJsonAsync<string>() == "默认值";
+        });
+
+        // 配置 8：先读原值，再设置环境变量另起一个 app，验证覆盖生效。
+        // 环境变量是进程级的，所以放最后，且用 finally 清除，不污染其它检查。
+        await Check("配置8 GET /config/env 原值 8 + 环境变量覆盖为 99", async () =>
+        {
+            var r = await client.GetAsync("/config/env");
+            Expect(r, HttpStatusCode.OK);
+            var normal = await r.Content.ReadFromJsonAsync<string>();
+            if (normal != "8") return false;
+
+            Environment.SetEnvironmentVariable("TodoSettings__MaxItems", "99");
+            WebApplication? app2 = null;
+            try
+            {
+                app2 = AppSetup.Build();
+                app2.MapTodoEndpoints();
+                app2.MapConfigEndpoints();
+                app2.Urls.Add("http://127.0.0.1:0");
+                await app2.StartAsync();
+                var addr2 = app2.Services.GetRequiredService<IServer>()
+                    .Features.Get<IServerAddressesFeature>()!.Addresses.First();
+                using var c2 = new HttpClient { BaseAddress = new Uri(addr2) };
+                var r2 = await c2.GetAsync("/config/env");
+                Expect(r2, HttpStatusCode.OK);
+                return await r2.Content.ReadFromJsonAsync<string>() == "99";
+            }
+            finally
+            {
+                if (app2 is not null) await app2.StopAsync();
+                Environment.SetEnvironmentVariable("TodoSettings__MaxItems", null);
+            }
+        });
+
         await app.StopAsync();
 
         Console.WriteLine($"\n总计：通过 {_passed}，未完成 {_notDone}，失败 {_failed}");
         if (_failed == 0 && _notDone == 0)
-            Console.WriteLine("全部通过！dotnet run 启动服务器，浏览器打开 /scalar 玩真的 API 文档。");
+            Console.WriteLine("全部通过！dotnet run 启动服务器，浏览器打开 /scalar 看 API 文档。");
         else if (_notDone > 0)
-            Console.WriteLine("有题还没写：把 TODO 里的 501 换成正确实现，再跑一次。");
+            Console.WriteLine("有题还没写：把 ConfigSetup.cs 里的 TODO / 501 换成正确代码，再跑一次。");
         else
-            Console.WriteLine("有题做错了：看上面的提示，改完再跑一次。");
+            Console.WriteLine("有题做错了：看上面的期望值，改完再跑一次。");
     }
 
     private static ITodoService Svc(WebApplication app) =>
@@ -131,12 +233,12 @@ static class SelfTest
 
     private static void Reset(WebApplication app)
     {
-        // 每个测试用干净的数据，避免互相污染。
-        // 先 ToList() 复制一份再删：GetAll() 返回的可能是内部列表本身，
-        // 边遍历边删会抛 "Collection was modified"。
         var svc = Svc(app);
         foreach (var t in svc.GetAll().ToList()) svc.Remove(t.Id);
     }
+
+    private static async Task Check(string name, Func<bool> test) =>
+        await Check(name, () => Task.FromResult(test()));
 
     private static async Task Check(string name, Func<Task<bool>> test)
     {

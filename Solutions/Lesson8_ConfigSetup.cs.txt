@@ -1,0 +1,53 @@
+// 阶段 3 第 2 课 · 配置与 Options —— 参考答案
+// 说明：这是参考答案，放在 .txt 里避免和项目一起编译。
+// 卡住 20 分钟以上再看。看完建议关掉，自己重写一遍。
+
+using Microsoft.Extensions.Options;
+
+namespace TodoApiWeb;
+
+// 练习 1：定义 Options 类（"模具"）
+// 属性名和 appsettings.json 的键对应，大小写不敏感。
+public class TodoOptions
+{
+    public string SiteTitle { get; set; } = "";
+    public int MaxItems { get; set; }
+}
+
+public static class ConfigSetup
+{
+    // 练习 2：把 TodoSettings 配置节绑定进 TodoOptions。
+    // 一次注册，全局可用；之后注入 IOptions<TodoOptions> 就能读。
+    public static void AddTodoConfig(this IServiceCollection services, IConfiguration config)
+    {
+        services.Configure<TodoOptions>(config.GetSection("TodoSettings"));
+    }
+
+    public static void MapConfigEndpoints(this WebApplication app)
+    {
+        // 练习 3：强类型读单个属性
+        app.MapGet("/config/title", (IOptions<TodoOptions> options) =>
+            Results.Ok(options.Value.SiteTitle));
+
+        // 练习 4：强类型读 int（不用 int.Parse）
+        app.MapGet("/config/max", (IOptions<TodoOptions> options) =>
+            Results.Ok(options.Value.MaxItems));
+
+        // 练习 5：返回整个 Options 对象（JSON 里属性名自动变 camelCase）
+        app.MapGet("/config/all", (IOptions<TodoOptions> options) =>
+            Results.Ok(options.Value));
+
+        // 练习 6：老办法 IConfiguration 字符串键（注意冒号分隔）
+        app.MapGet("/config/raw", (IConfiguration config) =>
+            Results.Ok(config["TodoSettings:SiteTitle"]));
+
+        // 练习 7：缺键兜底默认值（?? 是空合并运算符）
+        app.MapGet("/config/missing", (IConfiguration config) =>
+            Results.Ok(config["TodoSettings:不存在"] ?? "默认值"));
+
+        // 练习 8：字符串原值。设置环境变量 TodoSettings__MaxItems=99 后重启，
+        // 值是 "99"——环境变量（后加载）覆盖了 appsettings.json（先加载）。
+        app.MapGet("/config/env", (IConfiguration config) =>
+            Results.Ok(config["TodoSettings:MaxItems"]));
+    }
+}

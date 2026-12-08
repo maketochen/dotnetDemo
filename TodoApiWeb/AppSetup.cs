@@ -20,6 +20,12 @@ public static class AppSetup
         //   （生命周期的取舍后面会专门练；这里先记住：有状态的服务不能随便 Transient。）
         builder.Services.AddSingleton<ITodoService, TodoService>();
 
+        // ★ 配置与 Options：先确保 IOptions<T> 基础设施已注册，
+        //   再调用你在 ConfigSetup.cs 里写的 AddTodoConfig（把配置节绑定到你定义的类）。
+        //   和学生练习文件接线是 AppSetup 的职责——你只改 ConfigSetup.cs 就行。
+        builder.Services.AddOptions();
+        builder.Services.AddTodoConfig(builder.Configuration);
+
         // .NET 9+ 内置 OpenAPI 文档生成：框架会读你的端点签名，自动生成 API 说明书。
         // Swagger（Swashbuckle）已不是默认，现在用这个。
         builder.Services.AddOpenApi();
