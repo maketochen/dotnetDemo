@@ -31,10 +31,13 @@ public static class TodoEndpoints
         app.MapGet("/todos/pending", (ITodoService service) => Results.Ok(service.GetPending()));
 
         // 5. PUT /todos/{id}/done —— 204 成功 / 404 找不到
+        //    优化点：MarkDone(id) 本身返回 bool（成功 true / 找不到 false），
+        //    直接用它决定状态码即可。别再 FindById 判空后调用它——那会查两次库。
         app.MapPut("/todos/{id}/done", (int id, ITodoService service) =>
             service.MarkDone(id) ? Results.NoContent() : Results.NotFound());
 
         // 6. DELETE /todos/{id} —— 204 成功 / 404 找不到
+        //    优化点同上：Remove(id) 返回 bool，直接拿它选状态码。
         app.MapDelete("/todos/{id}", (int id, ITodoService service) =>
             service.Remove(id) ? Results.NoContent() : Results.NotFound());
 

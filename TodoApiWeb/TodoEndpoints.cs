@@ -60,29 +60,27 @@ public static class TodoEndpoints
         });
 
         // 练习 5：PUT /todos/{id}/done —— 标记完成。
-        // 提示：成功 → Results.NoContent()（204，没有响应体）；失败 → NotFound()。
+        // 成功 → Results.NoContent()（204，没有响应体）；失败 → NotFound()。
+        //
+        // ★ 优化标注（修改前 → 修改后）：
+        //   修改前：先 FindById(id) 判空，再调 MarkDone(id)，最后写死 NoContent()。
+        //           问题：查了两次（FindById 一次、MarkDone 内部又查一次），
+        //                 而且 MarkDone 返回的 true/false 被丢掉了——它本来就是"是否成功"。
+        //   修改后：直接用 MarkDone(id) 的 bool 返回值决定状态码，只查一次。
         app.MapPut("/todos/{id}/done", (int id, ITodoService service) =>
         {
-            var item = service.FindById(id);
-            if (item == null)
-            {
-                return Results.NotFound();
-            }
-            service.MarkDone(id);
-            return Results.NoContent();  
+            return service.MarkDone(id) ? Results.NoContent() : Results.NotFound();
         });
 
         // 练习 6：DELETE /todos/{id} —— 删除一条。
-        // 提示：成功 → Results.NoContent()（204）；失败 → NotFound()。
+        // 成功 → Results.NoContent()（204）；失败 → NotFound()。
+        //
+        // ★ 优化标注（修改前 → 修改后）：
+        //   修改前：FindById 判空 → Remove(id) → 写死 NoContent()，同样是查两次 + 丢返回值。
+        //   修改后：Remove(id) 返回 bool（删掉 true / 找不到 false），直接拿它决定状态码。
         app.MapDelete("/todos/{id}", (int id, ITodoService service) =>
         {
-            var item = service.FindById(id);
-            if (item == null)
-            {
-                return Results.NotFound();
-            }
-            service.Remove(id);
-            return Results.NoContent();  
+            return service.Remove(id) ? Results.NoContent() : Results.NotFound();
         });
 
         // 练习 7：GET /todos/count —— 返回总数。
