@@ -32,6 +32,13 @@ public static class AppSetup
         // /scalar —— 浏览器打开它，能像 Postman 一样点按钮调 API（Scalar UI）
         app.MapScalarApiReference();
 
+        // ★ 默认地址：访问根路径 / 时自动跳转到 /scalar。
+        //   为什么写在这里？launchSettings.json 的 applicationUrl 只能配"主机+端口"，
+        //   没法带路径（比如 http://localhost:5285/scalar 是无效的）。
+        //   所以用一行 Minimal API 端点做 302 重定向——这也是 Results.Redirect 的用法。
+        //   效果：VS 按 F5 / dotnet run 打开浏览器后，直接看到 API 文档。
+        app.MapGet("/", () => Results.Redirect("/scalar"));
+
         return app;
     }
 }

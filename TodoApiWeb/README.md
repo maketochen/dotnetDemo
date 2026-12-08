@@ -114,7 +114,7 @@ builder.Services.AddSingleton<ITodoService, TodoService>();
 - `app.MapOpenApi()` —— 生成 `/openapi/v1.json`（机器读的 API 说明书）
 - `app.MapScalarApiReference()` —— 生成 `/scalar`（人看的交互式网页，能直接点按钮调 API）
 
-等你把练习写完，`dotnet run` 启动服务器，浏览器打开终端显示的地址 + `/scalar`，就能看到漂亮的 API 文档。
+等你把练习写完，`dotnet run` 启动服务器，浏览器打开终端显示的地址即可——根路径 `/` 已配置自动跳转到 `/scalar`，直接看到漂亮的 API 文档（配置在 `AppSetup.cs`，一行 `Results.Redirect("/scalar")`）。想直接访问文档也可以手动打开 `/scalar`。
 
 ---
 
