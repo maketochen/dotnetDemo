@@ -6,14 +6,18 @@
 
 ## 怎么用
 
-每个子目录是一个独立的 .NET 10 控制台项目，进目录直接跑：
+每个子目录是一个独立的 .NET 10 控制台项目，**各带一个传统格式 `.sln`**（和主课程项目一致，VS 打开有完整生成菜单）。两种跑法：
 
 ```bash
+# 命令行：进目录直接跑
 cd <某个实验目录>
 dotnet run -c Release
+
+# VS：打开该目录下的 .sln，F5 运行 / 生成菜单重新生成
+dotnet build <某个实验目录>/xxx.sln
 ```
 
-`lockbad` 和 `ifaceconflict` 是**故意编译失败**的反面教材，跑 `dotnet build` 看编译器报错即可。
+> 注意：`lockbad` 是**故意编译失败**的反面教材（`lock` 块里 `await` → CS1996），跑 `dotnet build` 看编译器报错即可，别指望它能运行。`ifaceconflict` 能正常运行（演示类引用调不到默认方法、强转接口可区分）。
 
 > 注：`perfcompare` / `gcdemo` 耗时数字受机器核数影响，重点看**相对倍数**而非绝对值。
 
