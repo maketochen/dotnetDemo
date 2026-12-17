@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Web 宿主只保留启动与配置，核心逻辑全在类库里 -->
+    <ProjectReference Include="../ResumableUpload.Core/ResumableUpload.Core.csproj" />
+  </ItemGroup>
+
+</Project>

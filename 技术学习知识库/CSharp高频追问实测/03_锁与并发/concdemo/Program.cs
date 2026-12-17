@@ -63,6 +63,15 @@ static async Task DictDemo(bool concurrent)
             {
                 var d = new Dictionary<int, int>();
                 await Task.WhenAll(Enumerable.Range(0, n).Select(i => Task.Run(() => d[i] = i)));
+                // TODO 
+                //var gate = new object();
+                //await Task.WhenAll(Enumerable.Range(0, n).Select(i => Task.Run(() =>
+                //{
+                //    lock (gate)
+                //    {
+                //        d[i] = i;
+                //    }
+                //})));
                 if (d.Count == n) ok++; else lost++;
             }
         }

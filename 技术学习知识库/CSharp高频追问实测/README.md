@@ -33,11 +33,15 @@ dotnet build <某个实验目录>/xxx.sln
 | `02_async与Task/perfcompare` | WhenAll 压测 | I/O 与 CPU 两类场景，Release 多轮取平均 |
 | `03_锁与并发/concdemo` | lock / SemaphoreSlim / Dictionary | 锁跨线程抛异常、无锁累加丢数据、并发字典对比 |
 | `03_锁与并发/lockbad` | lock + await | 编译错误 CS1996（反面教材） |
+| `03_锁与并发/syncprimitives` | lock / Monitor / SemaphoreSlim 三者对比 | 六组实测：互斥累加数字、TryEnter 超时、Wait/Pulse 协作、限流峰值=3、跨线程 Exit 异常、跨 await |
 | `04_GC与内存/gcdemo` | 分代 / LOH / GC.Collect / 泄漏 | 对象晋升、85,000 字节阈值、强加 Gen2 回收、静态集合泄漏 |
 | `05_Dispose与资源释放/disposedemo` | using / Dispose / 连接池 / finalizer | using 展开 try/finally、Dispose 不释放托管内存、写锁阻塞、兜底清理 |
+| `05_Dispose与资源释放/asyncdisposedemo` | IDisposable vs IAsyncDisposable | 签名对比、using/await using 各调谁、异步不阻塞、sync-over-async 阻塞、双接口官方模式、只实现异步接口的风险 |
 | `06_面向对象/oopdemo` | 继承 / 组合 / 多态 vs 重载 | 企鹅被迫会飞、编译期重载 vs 运行期重写的经典陷阱 |
 | `06_面向对象/ifacedemo` | 多接口 / 抽象类 / 接口默认实现 | 一个对象多视角、抽象类混装成员、默认方法只能通过接口引用调 |
 | `06_面向对象/ifaceconflict` | 接口默认方法冲突 | 两个接口同名默认方法，类引用调用 CS1061，强转接口可区分 |
+| `07_设计原则/SOLIDDemo` | DIP / SRP | DIP 违反与遵守、DI+DIP 四种组合、上帝类与 SRP 拆分 |
+| `08_DI与IoC/DIDemo` | IoC vs DI / 构造注入 vs 属性注入 | 真实容器跑三种注入方式、多构造函数选择规则、Service Locator 反模式 |
 
 ---
 
@@ -102,6 +106,15 @@ C# 里字符串 `==` 和 `Equals` 等价（string 把 `==` 重载成按内容比
 - `Dictionary` 官方明确"多读可以、并发写必须自己同步"。实测 8 轮并发写：5 轮抛 `IndexOutOfRangeException`、3 轮**静默丢数据**、0 轮完整。解法：`ConcurrentDictionary` / 自己加锁 / `ImmutableDictionary`。
 - `ConcurrentDictionary.GetOrAdd(key, factory)` 的 factory **可能执行多次**，有副作用要小心。
 
+## 七·补、三者场景对比（syncprimitives 六组实测）
+- **互斥场景三者等效**：4 线程×20 万累加，无锁丢到 226352，`lock`/`Monitor`/`SemaphoreSlim(1,1)` 都精确 = 800000。默认选 `lock`（最简单的语法糖）。
+- **lock 是语法糖**：编译器展开为 `Monitor.Enter` + `try/finally` 里 `Monitor.Exit`。要底层的额外能力才直接用 Monitor。
+- **Monitor 独有能力**：`TryEnter(超时)` 拿不到锁就返回 false（实测被别人占锁→False，不卡死；lock 无超时版只能干等）；`Wait/Pulse/PulseAll` 条件变量协作（实测消费者 Wait 释放锁挂起→生产者 Pulse→唤醒取货）。⚠️ **官方没有 "deadlock detection/死锁探测" 这个术语**——TryEnter 只是超时放弃，不是探测死锁。
+- **Monitor 线程绑定**：`Monitor` 有 thread affinity，跨线程 `Exit` 抛 `SynchronizationLockException`（实测），谁 Enter 谁 Exit。⚠️ Monitor **可重入**：同一线程能重复 Enter，所以测超时必须换另一个线程抢，否则总是成功。
+- **SemaphoreSlim 计数可 >1**：`new SemaphoreSlim(3,3)` 实测 10 任务并发峰值正好 = 3（限流），这是互斥锁（上限 1）做不到的；计数到 0 时 Wait 阻塞，Release 归还，`CurrentCount` 看余量。官方称它 "lightweight"、单应用内推荐、不强制线程身份（可跨线程 Release，与 Monitor 相反）。
+- **跨 await**：`lock` 里 await → CS1996 编译错；`SemaphoreSlim.WaitAsync()` 天生为异步设计，实测安全跨 await。
+- 选型：普通互斥用 lock；要超时/条件协作用 Monitor；要限流(>1)或 async 等锁用 SemaphoreSlim。
+
 ## 八、GC 与内存
 
 - 分 Gen0/1/2 是因为"大部分对象活不过 Gen0"——GC 只频繁扫最便宜的那一小撮。只有 GC 能提升对象代数。
@@ -117,6 +130,13 @@ C# 里字符串 `==` 和 `Equals` 等价（string 把 `==` 重载成按内容比
 - 数据库连接：对象只是壳，`Close/Dispose` 是把物理连接**归还连接池**不是断开。不及时归还会池耗尽（SQL Server 默认 100）、锁不释放、`database is locked`。原则是 **Open late, dispose early**。
 - `IDisposable` 配合 GC：Dispose 是确定性主路径、finalizer 是兜底，`GC.SuppressFinalize` 避免重复清理。`Dispose(bool disposing)` 的 false 分支不能碰其他托管对象。Dispose 必须幂等。现代推荐用 `SafeHandle` 代替自己写终结器。
 
+## 九·补、IDisposable vs IAsyncDisposable
+- 签名：`void Dispose()` vs `ValueTask DisposeAsync()`（是 **ValueTask 不是 Task**）。配 `using / using var` vs `await using / await using var`。官方：using 编译出等价于 try/finally 的 IL；await using = try/finally + await DisposeAsync()。
+- 异步的价值在"不占线程"：实测 await 刷缓冲 200ms 期间主线程让出（端到端 214ms，主线程没堵）；同步 Dispose 里 `.GetAwaiter().GetResult()` 强行等 → 实测退出 using 卡 155ms。⚠️ **"同步 Dispose 会死锁"不是官方原话**——using-objects / implementing-disposeasync 页没这句；这是 sync-over-async 通用原则：控制台无 SynchronizationContext 只阻塞，UI 线程/老 ASP.NET 有上下文才死锁。
+- **双接口官方模式（最容易写错）**：`Dispose()` → `Dispose(true)` + `GC.SuppressFinalize(this)`；`DisposeAsync()` → `await DisposeAsyncCore().ConfigureAwait(false)` → **`Dispose(false)`** → `GC.SuppressFinalize(this)`。异步路径传 **false 不是 true**——官方原话：Core 已异步清掉托管资源，再 Dispose(true) 会同步重复释放。非密封类要提供 `protected virtual ValueTask DisposeAsyncCore()` 供子类覆写。
+- ⚠️ 官方警告：只实现 IAsyncDisposable 不实现 IDisposable，消费者若只调 Dispose（只认同步接口）→ DisposeAsync 永不触发 → **资源泄漏**。所以两类清理需求都有时两个接口都实现。
+- 选型：清理本身涉及异步 I/O（异步刷缓冲、优雅关连接、异步提交/回滚事务）→ IAsyncDisposable；否则 IDisposable 够用。
+
 ## 十、继承 / 组合 / 多态 / 重载
 
 - 继承是 **is-a**、组合是 **has-a**（官方分类）；接口是 **can-do**。
@@ -124,13 +144,20 @@ C# 里字符串 `==` 和 `Equals` 等价（string 把 `==` 重载成按内容比
 - **重载 = 编译时多态**（看变量声明类型），**重写 = 运行时多态**（看对象实际类型）。官方明确区分，别混着叫。
 - 经典陷阱：override 的方法不算"在派生类声明"，编译器先在派生类自己声明的方法里找重载。结果 `t.DoWork(5)` 可能调到 `DoWork(double)` 而非 override 的 `DoWork(int)`。教训：**别让 overload 和 override 同名**。
 
-## 十一、接口与抽象类（2026-12-11 最新一轮）
+## 十一、接口与抽象类（2026-12-11）
 
 - 类**只能继承一个基类，但能实现多个接口**——这是官方给的单继承替代方案。一个对象多个"视角"，`is` 判断全 True。
 - **抽象类能包含非抽象方法**：官方原文"抽象类还可以包含实现的方法、属性、字段"。可以有字段、构造函数、普通方法、virtual 方法 + abstract 方法。可以一个抽象成员都没有（只是禁止实例化）。不能 `sealed abstract`。
 - **接口从 C# 8.0 起能包含默认实现**（方法体写进接口），目的是给老接口加方法不 breaking（向后兼容）。
 - 最大的坑：官方明确"类不会自动获得接口的方法，**变量必须是接口类型**"。实测 `p.Log()` 编译错误 CS1061，`((ILogger)p).Log()` 才行。两个接口同名默认方法时，类引用调不到，但转成各自接口引用能分别调用。
 - 默认方法天然是 virtual，类写同名 public 方法可覆盖。接口默认实现**不能有实例字段、无状态**，替代不了抽象类。
+
+## 十二、IoC / DI 三问（2026-12-11 最新一轮）
+
+- **IoC vs DI**：官方原话「DI 是一种实现 IoC 的技术 (a technique for achieving IoC)」。IoC = 原则/目标（把「谁创建依赖」的控制权交给外部），DI = 落地它的手法之一。IoC ≠ DI：事件、回调、模板方法也反转控制权，但不叫 DI。
+- **构造函数注入 vs 属性注入**：构造注入 = 必需依赖、字段 readonly、创建即完整、不可能半初始化；属性注入 = 可选依赖、public setter 可随时改、可能半初始化、忘了填运行时 null 炸裂。**实测内置容器注册了依赖也不填属性**——官方把它列进「需换第三方容器才支持」清单。
+- **为何 ASP.NET Core 默认构造注入**：依赖写进签名 → 显式（签名即依赖清单）+ 编译期强制（忘了注入编不过）+ readonly 不可变 + 创建即完整 → 官方结论「这样生成的类更容易测试」（测试直接 new 传假依赖，不拖容器）。现实理由：内置容器原生只支持构造注入，零额外成本。反面对照 Service Locator：依赖藏在方法内捞 → 签名看不出、测试拖着容器 → 官方劝退。
+- 多构造函数选择规则（官方）：选「参数都能被解析、且参数最多」的那个；若两个同样「都能解析且参数一样多」→ 抛异常，绝不瞎猜。
 
 ---
 
@@ -150,5 +177,17 @@ C# 里字符串 `==` 和 `Equals` 等价（string 把 `==` 重载成按内容比
 | 换零件 | 运行时选择后端（组合） |
 | 涟漪 / 波及 | ripples to consumers（脆弱基类） |
 | 壳 | 官方说"连接对象引用物理连接" |
+| 谁说了算 / 控制权交出去 | Inversion of Control（IoC） |
+| 把依赖递进去 | Dependency Injection（DI） |
+| 出生即完整 / 缺一条腿 / 半初始化 | 比喻；官方说 constructed with all dependencies / readonly fields |
+| 依赖清单 | 构造函数签名（explicit dependencies principle） |
+| 谁上锁谁解锁 / 线程绑定 | thread affinity；跨线程 Exit 抛 SynchronizationLockException |
+| 临时放手等待 | Monitor.Wait（释放锁并挂起，进 waiting queue） |
+| 打招呼叫醒 | Monitor.Pulse / PulseAll（移到 ready queue） |
+| ⚠️ 死锁探测 | ❌ 非官方；官方只有 deadlocks（锁外部对象的风险）+ TryEnter 超时，无 "detection" 机制 |
+| 暂时借条 / 名额 | 比喻；官方说 semaphore count / CurrentCount / Wait 递减 Release 递增 |
+| 让出线程 / 不堵线程 | 比喻；官方说 await 释放控制权、continuation 在线程池恢复 |
+| ⚠️ 同步 Dispose 会死锁 | ❌ 非官方原话；是 sync-over-async 通用原则，需 SynchronizationContext 才死锁 |
+| 兜底 | 比喻；官方说 finalizer 是 non-deterministic fallback |
 
-**判断是不是官方术语的方法**：能去 `learn.microsoft.com` 搜到的（deferred execution、LOH、CS1996、is-a/has-a、compile-time/run-time polymorphism、backward compatibility）就是；搜不到的画面感说法都是比喻。
+**判断是不是官方术语的方法**：能去 `learn.microsoft.com` 搜到的（deferred execution、LOH、CS1996、is-a/has-a、compile-time/run-time polymorphism、backward compatibility、Inversion of Control、Dependency Injection、constructor/property injection、Service Locator、thread affinity、Monitor.Wait/Pulse、TryEnter、SemaphoreSlim、lightweight、DisposeAsyncCore、SuppressFinalize、await using、ValueTask）就是；搜不到的画面感说法都是比喻。
